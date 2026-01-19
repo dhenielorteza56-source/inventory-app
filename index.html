@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BNWC Inventory App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --surface-color: #f8f9fa;
+            --text-primary: #121212;
+            --text-secondary: #666666;
+            --accent: #111111;
+            --accent-pressed: #333333;
+            --border: #e0e0e0;
+            --danger: #d32f2f;
+            --warning: #f57f17;
+            --borrowed-bg: #fff3e0;
+            --borrowed-text: #e65100;
+            --edit-bg: #e3f2fd;
+            --edit-text: #1565c0;
+        }
+
+        /* --- RESET & BASE --- */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0; padding: 0;
+            height: 100vh; width: 100vw;
+            overflow: hidden; 
+            display: flex; flex-direction: column;
+        }
+
+        /* --- UTILITIES --- */
+        .hidden { display: none !important; }
+        .full-height { height: 100%; width: 100%; }
+
+        /* --- ANIMATIONS --- */
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        .btn:active, .tab-btn:active, .fab:active { transform: scale(0.92); transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* --- BUTTONS --- */
+        .btn {
+            border: none; border-radius: 12px;
+            font-weight: 700; cursor: pointer;
+            font-size: 16px; letter-spacing: 0.5px;
+            text-transform: uppercase;
+            transition: all 0.2s; width: 100%;
+        }
+        .btn-large { padding: 18px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .btn-giant { padding: 30px; font-size: 24px; border-radius: 16px; margin-bottom: 0; }
+        .btn-primary { background-color: var(--accent); color: white; }
+        .btn-secondary { background-color: white; color: var(--accent); border: 2px solid var(--accent); }
+        .btn-text { background: transparent; color: var(--text-secondary); padding: 10px; text-transform: none; }
+
+        /* --- SCREENS --- */
+        .screen {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            display: flex; flex-direction: column;
+            background: var(--bg-color);
+        }
+        #intro-screen {
+            background: url('1586326.jpg') no-repeat center center;
+            background-size: cover;
+            justify-content: center; align-items: center;
+        }
+        .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); z-index: 1; }
+        .intro-content { z-index: 2; width: 85%; text-align: center; }
+        .typewriter-text {
+            font-family: 'Inter', sans-serif; font-weight: 900; font-size: 13px;
+            line-height: 1.5; color: white; text-transform: uppercase;
+            white-space: pre-wrap; letter-spacing: 1px; text-align: center;
+        }
+        .cursor { color: white; font-size: 13px; font-weight: 900; animation: blink 0.8s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* --- HOME --- */
+        #home-screen.home-bg { background: url('539822.jpg') no-repeat center center; background-size: cover; }
+        .home-content { z-index: 2; flex: 1; display: flex; flex-direction: column; padding: 30px; }
+        .logo-area { margin-top: 60px; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .app-logo { width: 100px; height: 100px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .logo-text { text-align: center; color: white; }
+        .logo-text h1 { font-size: 42px; font-weight: 900; margin: 0; letter-spacing: -1px; }
+        .logo-text p { font-size: 14px; font-weight: 600; letter-spacing: 2px; opacity: 0.9; margin: 5px 0 0 0; }
+        .bottom-actions { margin-top: auto; padding-bottom: 120px; width: 100%; display: flex; flex-direction: column; gap: 30px; }
+
+        /* --- LOGIN --- */
+        #login-screen { padding: 30px; justify-content: flex-start; }
+        .header-simple { margin-top: 60px; margin-bottom: 40px; }
+        .header-simple h1 { font-size: 32px; font-weight: 800; margin-bottom: 5px; }
+
+        /* --- DASHBOARD --- */
+        #dashboard-screen { background: var(--surface-color); }
+        .controls-area {
+            background: white; padding: 20px 20px 10px 20px; padding-top: 50px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03); z-index: 10;
+        }
+        .search-row { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; }
+        #search-input { background: #f0f0f0; border: none; padding: 12px 16px; border-radius: 50px; flex: 1; font-weight: 500; }
+        .logout-small { font-size: 12px; font-weight: 700; color: var(--danger); }
+        .filter-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .tabs { display: flex; gap: 8px; overflow-x: auto; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-btn {
+            white-space: nowrap; padding: 6px 14px; border-radius: 20px;
+            border: 1px solid var(--border); background: white;
+            font-size: 13px; font-weight: 600; color: var(--text-secondary);
+        }
+        .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .sort-dropdown { width: auto; padding: 6px 10px; font-size: 12px; border-radius: 8px; background: white; }
+
+        /* --- LIST --- */
+        .inventory-list { flex: 1; overflow-y: auto; padding: 15px; padding-bottom: 100px; }
+        .item-card {
+            background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04); position: relative; border: 1px solid transparent;
+        }
+        .item-card.borrowed-state { border: 1px solid var(--warning); background: #fffcf5; }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .card-header h3 { margin: 0; font-size: 18px; font-weight: 700; }
+        .badge { font-size: 10px; font-weight: 700; padding: 3px 6px; border-radius: 4px; text-transform: uppercase; }
+        .badge-church { background: #eee; color: #333; }
+        .badge-person { background: #333; color: white; }
+        .item-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.4; }
+        .card-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+        .meta-row strong { color: var(--text-primary); }
+        .borrowed-alert {
+            margin-top: 10px; padding: 8px; background: var(--borrowed-bg);
+            color: var(--borrowed-text); font-size: 12px; font-weight: 700;
+            border-radius: 6px; display: flex; align-items: center; gap: 6px;
+        }
+
+        /* --- ACTION ROW (EDIT/DELETE) --- */
+        .action-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
+        }
+        .edit-btn {
+            background: var(--edit-bg); color: var(--edit-text);
+            width: 100%; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 700; border: none;
+        }
+        .delete-btn {
+            background: #fee; color: var(--danger);
+            width: 100%; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 700; border: none;
+        }
+
+        .fab {
+            position: absolute; bottom: 30px; right: 25px;
+            width: 60px; height: 60px; border-radius: 50%;
+            background: var(--accent); border: none;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; z-index: 10;
+        }
+
+        /* --- FORMS & MODAL --- */
+        .input-group { margin-bottom: 18px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; letter-spacing: 0.5px; }
+        input:not([type="checkbox"]), select, textarea {
+            width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 8px;
+            font-size: 16px; background: var(--bg-color); font-family: 'Inter', sans-serif; -webkit-appearance: none;
+        }
+        textarea { resize: none; }
+        .row-2 { display: grid; grid-template-columns: 1fr 1.5fr; gap: 15px; }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); z-index: 100;
+            display: flex; flex-direction: column; justify-content: flex-end;
+        }
+        .modal-content {
+            background: white; border-radius: 20px 20px 0 0;
+            max-height: 90vh; display: flex; flex-direction: column;
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { margin: 0; font-size: 18px; font-weight: 700; }
+        .close-icon { background: none; border: none; font-size: 28px; line-height: 1; padding: 0 10px; color: var(--text-secondary); }
+        .modal-body { padding: 20px; overflow-y: auto; }
+        .modal-footer { padding: 20px; border-top: 1px solid var(--border); }
+        .toggle-group { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid #eee; margin-top: 10px; }
+        .toggle-input { width: 24px; height: 24px; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <audio id="click-sound" src="click.mp3" preload="auto"></audio>
+
+    <div id="intro-screen" class="screen full-height">
+        <div class="overlay"></div>
+        <div class="intro-content">
+            <div class="typewriter-container">
+                <span id="typewriter" class="typewriter-text"></span><span class="cursor">|</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="home-screen" class="screen full-height hidden home-bg">
+        <div class="overlay"></div>
+        <div class="home-content">
+            <div class="logo-area">
+                <img src="LOGO.png" alt="BNWC Logo" class="app-logo">
+                <div class="logo-text">
+                    <h1>BNWC</h1>
+                    <p>INVENTORY SYSTEM</p>
+                </div>
+            </div>
+
+            <div class="bottom-actions">
+                <button class="btn btn-primary btn-large btn-giant sound-btn" onclick="goToAdminLogin()">ADMIN ACCESS</button>
+                <button class="btn btn-secondary btn-large btn-giant sound-btn" onclick="enterAsGuest()">VIEW INVENTORY</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="login-screen" class="screen full-height hidden">
+        <div class="header-simple">
+            <h1>Admin Login</h1>
+            <p>Verify your identity</p>
+        </div>
+        
+        <div class="form-container">
+            <div class="input-group">
+                <label>USERNAME</label>
+                <input type="text" id="username" placeholder="Enter username" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>PASSWORD</label>
+                <input type="password" id="password" placeholder="Enter password">
+            </div>
+            <div style="margin-top: 30px;">
+                <button class="btn btn-primary btn-large sound-btn" onclick="handleLogin()">LOGIN</button>
+                <button class="btn btn-text sound-btn" onclick="showScreen('home-screen')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="screen hidden">
+        <div class="controls-area">
+            <div class="search-row">
+                <input type="text" id="search-input" placeholder="Search item name..." onkeyup="handleSearch()">
+                <button class="btn-text logout-small sound-btn" onclick="logout()">EXIT</button>
+            </div>
+            
+            <div class="filter-row">
+                <div class="tabs">
+                    <button class="tab-btn active sound-btn" onclick="switchTab('Instruments')">Instruments</button>
+                    <button class="tab-btn sound-btn" onclick="switchTab('Equipment')">Equipment</button>
+                    <button class="tab-btn sound-btn" onclick="switchTab('Supplies')">Supplies</button>
+                </div>
+                <select id="sort-select" onchange="handleSort()" class="sort-dropdown">
+                    <option value="name">A-Z</option>
+                    <option value="condition">Condition (Best)</option>
+                    <option value="condition_rev">Condition (Worst)</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="inventory-container" class="inventory-list">
+            </div>
+
+        <button id="add-btn" class="fab hidden sound-btn" onclick="openModal()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 5V19M5 12H19" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </div>
+
+    <div id="add-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Add New Item</h3>
+                <button class="close-icon sound-btn" onclick="closeModal()">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>ITEM NAME</label>
+                    <input type="text" id="item-name" placeholder="e.g. Yamaha Drum Set">
+                </div>
+
+                <div class="input-group">
+                    <label>DESCRIPTION</label>
+                    <textarea id="item-desc" rows="2" placeholder="Brief details..."></textarea>
+                </div>
+                
+                <div class="row-2">
+                    <div class="input-group">
+                        <label>QUANTITY</label>
+                        <input type="number" id="item-qty" inputmode="numeric">
+                    </div>
+                    <div class="input-group">
+                        <label>CONDITION</label>
+                        <select id="item-condition">
+                            <option>Excellent</option>
+                            <option>Good</option>
+                            <option>Fair</option>
+                            <option>Bad</option> 
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>LOCATION</label>
+                    <input type="text" id="item-loc" placeholder="e.g. Storage A">
+                </div>
+
+                <div class="input-group">
+                    <label>OWNERSHIP</label>
+                    <select id="item-owner" onchange="toggleOwnerInput()">
+                        <option value="Church">Church Property</option>
+                        <option value="Person">Someone's Property</option>
+                    </select>
+                </div>
+
+                <div id="owner-name-group" class="input-group hidden">
+                    <label>WHOSE PROPERTY IS IT?</label>
+                    <input type="text" id="item-owner-name" placeholder="e.g. Pastor John">
+                </div>
+
+                <div class="input-group toggle-group">
+                    <label style="margin:0">CURRENTLY BORROWED?</label>
+                    <input type="checkbox" id="item-borrowed" class="toggle-input sound-btn">
+                </div>
+                <div id="borrowed-details" class="input-group hidden">
+                    <label>BORROWED BY (NAME)</label>
+                    <input type="text" id="item-borrower-name" placeholder="Who has it?">
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="save-btn-text" class="btn btn-primary btn-large sound-btn" onclick="saveItem()">SAVE ITEM</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        // PASTE YOUR NEW DEPLOYED URL HERE:
+        const API_URL = "https://script.google.com/macros/s/AKfycbwAPe0eivWxSyBBjJ5_dnrWcaY4laGCJvHqgvb68QKqC0qY8IRRWAjPitJjLwJ_ptssEQ/exec";
+
+        // --- STATE ---
+        let isAdmin = false;
+        let currentCategory = 'Instruments';
+        let inventoryData = [];
+        let searchText = "";
+        let sortOption = "name";
+        let currentEditId = null; // Tracks editing state
+
+        // Condition Ranking (4 = Best, 1 = Worst)
+        const conditionRank = {
+            "Excellent": 4,
+            "Good": 3,
+            "Fair": 2,
+            "Bad": 1
+        };
+
+        // --- SOUND FX ---
+        const clickAudio = document.getElementById('click-sound');
+        function playClick() {
+            if(clickAudio) {
+                clickAudio.currentTime = 0;
+                clickAudio.play().catch(e => console.log("Audio play failed:", e));
+            }
+        }
+
+        // --- INIT ---
+        window.onload = function() {
+            runTypewriter();
+            document.querySelectorAll('.sound-btn').forEach(btn => {
+                btn.addEventListener('click', playClick);
+            });
+            // Modal Listener for Borrowed
+            document.getElementById('item-borrowed').addEventListener('change', function() {
+                const details = document.getElementById('borrowed-details');
+                if(this.checked) details.classList.remove('hidden');
+                else details.classList.add('hidden');
+            });
+        };
+
+        // --- TYPEWRITER ---
+        function runTypewriter() {
+            const line1 = "BNWC INVENTORY SYSTEM";
+            const line2 = "MONITORING EQUIPMENT & INSTRUMENTS";
+            const container = document.getElementById('typewriter');
+            let text = "";
+            let fullText = line1 + "\n" + line2;
+            let i = 0;
+            function type() {
+                if (i < fullText.length) {
+                    text += fullText.charAt(i);
+                    container.innerText = text;
+                    i++;
+                    setTimeout(type, Math.random() * 50 + 30);
+                } else {
+                    setTimeout(() => {
+                        document.getElementById('intro-screen').style.opacity = '0';
+                        document.getElementById('intro-screen').style.transition = 'opacity 0.8s ease';
+                        setTimeout(() => {
+                            document.getElementById('intro-screen').classList.add('hidden');
+                            showScreen('home-screen');
+                        }, 800);
+                    }, 2000);
+                }
+            }
+            type();
+        }
+
+        // --- NAVIGATION ---
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => {
+                s.classList.add('hidden');
+                s.classList.remove('fade-in');
+            });
+            const screen = document.getElementById(id);
+            screen.classList.remove('hidden');
+            screen.classList.add('fade-in');
+        }
+
+        function goToAdminLogin() {
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            showScreen('login-screen');
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            // HARDCODED CHECK (Client Side)
+            if(u === 'BNWC38' && p === 'JesusIsGod') {
+                isAdmin = true;
+                enterDashboard();
+            } else {
+                alert('Invalid Credentials');
+            }
+        }
+
+        function enterAsGuest() {
+            isAdmin = false;
+            enterDashboard();
+        }
+
+        function logout() {
+            isAdmin = false;
+            showScreen('home-screen');
+        }
+
+        function enterDashboard() {
+            showScreen('dashboard-screen');
+            const fab = document.getElementById('add-btn');
+            if(isAdmin) fab.classList.remove('hidden');
+            else fab.classList.add('hidden');
+            
+            document.getElementById('search-input').value = "";
+            searchText = "";
+            document.getElementById('sort-select').value = "name";
+            sortOption = "name";
+            fetchInventory();
+        }
+
+        // --- SEARCH & SORT ---
+        function handleSearch() {
+            searchText = document.getElementById('search-input').value.toLowerCase();
+            renderList();
+        }
+        function handleSort() {
+            sortOption = document.getElementById('sort-select').value;
+            renderList();
+        }
+
+        // --- API CALLS ---
+        async function fetchInventory() {
+            const container = document.getElementById('inventory-container');
+            container.innerHTML = '<div style="text-align:center; padding:20px;">Loading...</div>';
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                inventoryData = data;
+                renderList();
+            } catch (error) {
+                container.innerHTML = '<div style="text-align:center; color:red;">Connection Error</div>';
+            }
+        }
+
+        // --- TABS & LIST ---
+        function switchTab(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if(btn.innerText === cat) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            renderList();
+        }
+
+        function renderList() {
+            const container = document.getElementById('inventory-container');
+            container.innerHTML = '';
+
+            let items = inventoryData.filter(i => i.category === currentCategory);
+            if(searchText) items = items.filter(i => i.name.toLowerCase().includes(searchText));
+
+            items.sort((a, b) => {
+                if (sortOption === 'name') return a.name.localeCompare(b.name);
+                else if (sortOption === 'condition') return conditionRank[b.cond] - conditionRank[a.cond];
+                else if (sortOption === 'condition_rev') return conditionRank[a.cond] - conditionRank[b.cond];
+            });
+
+            if(items.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding-top:40px; color:#999; font-size:14px;">No items found</div>`;
+                return;
+            }
+
+            items.forEach(item => {
+                const ownerBadge = item.owner === 'Church' ? 'badge-church' : 'badge-person';
+                const isBorrowed = (item.borrowed === true || item.borrowed === "true");
+                
+                // Determine display name for owner
+                let displayOwner = item.owner;
+                if(item.owner === 'Person' && item.ownerName) displayOwner = item.ownerName;
+
+                let borrowedHtml = '';
+                if(isBorrowed) {
+                    borrowedHtml = `<div class="borrowed-alert"><span>⚠️ BORROWED BY: ${item.borrower.toUpperCase()}</span></div>`;
+                }
+
+                let actionHtml = '';
+                if(isAdmin) {
+                    actionHtml = `
+                    <div class="action-row">
+                        <button class="edit-btn sound-btn" onclick="editItem(${item.id})">EDIT</button>
+                        <button class="delete-btn sound-btn" onclick="deleteItem(${item.id})">DELETE</button>
+                    </div>`;
+                }
+
+                const html = `
+                    <div class="item-card ${isBorrowed ? 'borrowed-state' : ''}">
+                        <div class="card-header">
+                            <h3>${item.name}</h3>
+                            <span class="badge ${ownerBadge}">${displayOwner}</span>
+                        </div>
+                        <div class="item-desc">${item.desc || 'No description provided.'}</div>
+                        <div class="card-meta">
+                            <div class="meta-row">Qty: <strong>${item.qty}</strong></div>
+                            <div class="meta-row">Cond: <strong>${item.cond}</strong></div>
+                            <div class="meta-row" style="grid-column: span 2">Loc: <strong>${item.loc}</strong></div>
+                        </div>
+                        ${borrowedHtml}
+                        ${actionHtml}
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+
+            document.querySelectorAll('.sound-btn').forEach(btn => btn.addEventListener('click', playClick));
+        }
+
+        // --- CRUD OPERATIONS ---
+        
+        function toggleOwnerInput() {
+            const val = document.getElementById('item-owner').value;
+            const group = document.getElementById('owner-name-group');
+            if(val === 'Person') group.classList.remove('hidden');
+            else group.classList.add('hidden');
+        }
+
+        function openModal() {
+            // New Item Mode
+            currentEditId = null;
+            document.getElementById('modal-title').innerText = "Add New Item";
+            document.getElementById('save-btn-text').innerText = "SAVE ITEM";
+            document.getElementById('add-modal').classList.remove('hidden');
+            
+            // Clear inputs
+            document.getElementById('item-name').value = '';
+            document.getElementById('item-desc').value = '';
+            document.getElementById('item-qty').value = '';
+            document.getElementById('item-loc').value = '';
+            document.getElementById('item-owner').value = 'Church';
+            document.getElementById('item-owner-name').value = '';
+            document.getElementById('item-borrowed').checked = false;
+            document.getElementById('item-borrower-name').value = '';
+            document.getElementById('borrowed-details').classList.add('hidden');
+            toggleOwnerInput();
+        }
+
+        // NEW: Populate Modal for Editing
+        function editItem(id) {
+            const item = inventoryData.find(i => i.id === id);
+            if(!item) return;
+
+            currentEditId = id; // Set edit mode
+            document.getElementById('modal-title').innerText = "Edit Item";
+            document.getElementById('save-btn-text').innerText = "UPDATE ITEM";
+
+            document.getElementById('item-name').value = item.name;
+            document.getElementById('item-desc').value = item.desc;
+            document.getElementById('item-qty').value = item.qty;
+            document.getElementById('item-condition').value = item.cond;
+            document.getElementById('item-loc').value = item.loc;
+            
+            document.getElementById('item-owner').value = item.owner;
+            document.getElementById('item-owner-name').value = item.ownerName || '';
+            toggleOwnerInput();
+
+            const isBorrowed = (item.borrowed === true || item.borrowed === "true");
+            document.getElementById('item-borrowed').checked = isBorrowed;
+            document.getElementById('item-borrower-name').value = item.borrower || '';
+            
+            if(isBorrowed) document.getElementById('borrowed-details').classList.remove('hidden');
+            else document.getElementById('borrowed-details').classList.add('hidden');
+
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        async function saveItem() {
+            const name = document.getElementById('item-name').value;
+            const desc = document.getElementById('item-desc').value;
+            const qty = document.getElementById('item-qty').value;
+            const cond = document.getElementById('item-condition').value;
+            const loc = document.getElementById('item-loc').value;
+            const owner = document.getElementById('item-owner').value;
+            const ownerName = document.getElementById('item-owner-name').value;
+            const isBorrowed = document.getElementById('item-borrowed').checked;
+            const borrowerName = isBorrowed ? document.getElementById('item-borrower-name').value : "";
+
+            if(!name || !qty) {
+                alert("Please provide Name and Quantity.");
+                return;
+            }
+            
+            // If editing, use existing ID. If new, generate ID.
+            const idToUse = currentEditId ? currentEditId : Date.now();
+            const actionType = currentEditId ? "edit" : "add";
+
+            const itemData = {
+                id: idToUse,
+                name: name,
+                desc: desc,
+                category: currentCategory,
+                qty: qty,
+                cond: cond,
+                loc: loc,
+                owner: owner,
+                ownerName: ownerName,
+                borrowed: isBorrowed,
+                borrower: borrowerName
+            };
+
+            const saveBtn = document.getElementById('save-btn-text');
+            saveBtn.innerText = "Processing...";
+
+            try {
+                await fetch(API_URL + "?action=" + actionType, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(itemData)
+                });
+                
+                saveBtn.innerText = "SAVE ITEM";
+                closeModal();
+                fetchInventory(); 
+
+            } catch (error) {
+                alert("Failed to save.");
+                saveBtn.innerText = "SAVE ITEM";
+            }
+        }
+
+        function deleteItem(id) {
+            if(confirm("Delete this item permanently?")) {
+                const saveBtn = document.getElementById('save-btn-text');
+                // Optimistic UI update
+                inventoryData = inventoryData.filter(i => i.id !== id);
+                renderList();
+                
+                // Backend Call
+                fetch(API_URL + "?action=delete", {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: id })
+                });
+            }
+        }
+    </script>
+</body>
+</html>
